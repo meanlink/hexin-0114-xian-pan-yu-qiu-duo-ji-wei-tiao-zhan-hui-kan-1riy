@@ -1,0 +1,139 @@
+{
+  "intake": [
+    [
+      "open-court",
+      "admin",
+      {
+        "court": "COURT7",
+        "league": "winter",
+        "max_gap": 18,
+        "frame_ms": 20
+      }
+    ],
+    [
+      "install-camera",
+      "admin",
+      {
+        "camera": "cam-n",
+        "court": "COURT7",
+        "side": "line",
+        "baseline": 40,
+        "variance": 2
+      }
+    ],
+    [
+      "register-take",
+      "operator",
+      {
+        "take": "take-1",
+        "camera": "cam-n",
+        "at_ms": 500,
+        "length_ms": 600,
+        "reported_shift": 40,
+        "quality": 72
+      }
+    ],
+    [
+      "enter-play",
+      "operator",
+      {
+        "play": "play-9",
+        "court": "COURT7",
+        "estimated": 550,
+        "margin": 30,
+        "umpire": "Lin"
+      }
+    ],
+    [
+      "file-challenge",
+      "operator",
+      {
+        "challenge": "protest-1",
+        "play": "play-9",
+        "reason": "line",
+        "category": "doubles"
+      }
+    ]
+  ],
+  "scenario": [
+    [
+      "02-exposure",
+      "synchronized-extent",
+      "viewer",
+      {
+        "take": "take-1"
+      },
+      200,
+      {
+        "kind": "aligned",
+        "first_ms": 460,
+        "bias_ms": 2
+      }
+    ],
+    [
+      "03-replay",
+      "find-replay",
+      "viewer",
+      {
+        "play": "play-9"
+      },
+      200,
+      {
+        "reason": "aligned"
+      }
+    ],
+    [
+      "confirm",
+      "confirm-angle",
+      "admin",
+      {
+        "challenge": "protest-1",
+        "take": "take-1",
+        "epoch": 1
+      },
+      200,
+      {
+        "pinned_take": "take-1"
+      }
+    ],
+    [
+      "retune",
+      "resync-camera",
+      "operator",
+      {
+        "camera": "cam-n",
+        "epoch": 1,
+        "baseline": 46,
+        "variance": 6
+      },
+      200,
+      {
+        "epoch": 2
+      }
+    ],
+    [
+      "04-invalidate",
+      "synchronized-extent",
+      "viewer",
+      {
+        "take": "take-1"
+      },
+      200,
+      {
+        "kind": "uncertain"
+      }
+    ],
+    [
+      "05-no-angle",
+      "find-replay",
+      "viewer",
+      {
+        "play": "play-9"
+      },
+      200,
+      {
+        "reason": "no_reliable_angle"
+      }
+    ]
+  ]
+}
