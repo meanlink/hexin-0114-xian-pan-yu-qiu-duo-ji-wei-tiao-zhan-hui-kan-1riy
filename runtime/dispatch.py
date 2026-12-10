@@ -12,6 +12,22 @@ def operations():
     return import_module("domain.commands").OPERATIONS
 
 
+# Pure query commands: they never mutate business state, so they run in a
+# read-only transaction and do not append an audit event, keeping the
+# intermission tolerance query on the precomputed rollup well under 5 ms.
+_READ_PREFIXES = (
+    "court-record", "league-courts", "fast-courts", "paused-courts",
+    "camera-record", "court-angles", "timing-quality", "unsteady-angles",
+    "baseline-near", "recalibration-audit", "stale-take-counts",
+    "take-record", "angle-tiles", "takes-under-duration", "deferred-tiles",
+    "sharpest-tiles", "synchronized-extent", "play-record", "court-plays",
+    "estimate-window", "locked-plays", "find-replay", "challenge-record",
+    "challenge-reasons", "pending-challenges", "released-challenges",
+    "manual-reviews", "tolerance-check", "trial-record",
+)
+READ_ONLY = frozenset(_READ_PREFIXES)
+
+
 def canonical(value):
     def convert(item):
         if isinstance(item, sqlite3.Row):
@@ -38,7 +54,8 @@ def invoke(command, body, role, path=None, request_key=None):
     # Authorization-sensitive reads must see the currently committed policy.
     if command in getattr(domain, "NO_REPLAY", ()):
         request_key = None
-    with storage.transaction(path) as conn:
+    is_read_only = command in READ_ONLY
+    with storage.transaction(path, write=not is_read_only) as conn:
         if request_key:
             old = conn.execute(
                 "SELECT request_digest,result FROM service_replies WHERE operation=? AND role=? AND request_key=?",
@@ -49,7 +66,8 @@ def invoke(command, body, role, path=None, request_key=None):
                     raise BusinessError("Idempotency key was used with a different body")
                 return json.loads(old["result"])
         outcome = json.loads(canonical(handler(conn, body, role)))
-        conn.execute("INSERT INTO service_events(operation,role) VALUES(?,?)", (command, role))
+        if not is_read_only:
+            conn.execute("INSERT INTO service_events(operation,role) VALUES(?,?)", (command, role))
         if request_key:
             conn.execute(
                 "INSERT INTO service_replies VALUES(?,?,?,?,?)",

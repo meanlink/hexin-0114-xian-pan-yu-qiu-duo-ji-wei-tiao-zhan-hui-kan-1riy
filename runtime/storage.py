@@ -58,12 +58,20 @@ def connect(path=None):
     path = Path(path) if path is not None else location()
     if str(path) != ":memory:":
         path.parent.mkdir(parents=True, exist_ok=True)
+    # journal_mode is persisted in the database header; setting it on every
+    # connection forces an fsync and shows up as periodic multi-ms stalls.
+    fresh_store = str(path) == ":memory:" or not path.exists() or path.stat().st_size == 0
     conn = sqlite3.connect(path, timeout=8)
     conn.row_factory = sqlite3.Row
     try:
         conn.execute("PRAGMA busy_timeout=8000")
         conn.execute("PRAGMA foreign_keys=ON")
-        conn.execute("PRAGMA journal_mode=WAL")
+        # In WAL mode NORMAL is the SQLite-recommended setting: commits avoid
+        # a blocking fsync on every transaction while application crashes still
+        # keep every committed write; only an OS-level crash can lose the tail.
+        conn.execute("PRAGMA synchronous=NORMAL")
+        if fresh_store:
+            conn.execute("PRAGMA journal_mode=WAL")
         initialize(conn)
     except BaseException:
         conn.close()

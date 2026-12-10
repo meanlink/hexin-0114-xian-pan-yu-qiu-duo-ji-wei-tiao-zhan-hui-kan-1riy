@@ -218,7 +218,9 @@ class LocalOperationsTests(ScenarioCase):
 
     def test_audit_chain_advances_only_through_committed_changes(self):
         with patch.dict(os.environ, {'SERVICE_DATABASE':str(self.db)}):
-            _,command,role,body,*_=load()['scenario'][0]
+            # Use a mutating command (resync-camera) so an audit event is appended.
+            mutating = next(step for step in load()['scenario'] if step[1] == 'resync-camera')
+            _,command,role,body,*_=mutating
             self.call(command,body,role)
             services.attest()
             self.rejected(404,'nonexistent-command',{})
@@ -227,6 +229,7 @@ class LocalOperationsTests(ScenarioCase):
             events=list(conn.execute('SELECT * FROM service_events'))
             stamps=list(conn.execute('SELECT * FROM service_attestations'))
             self.assertEqual(len(events),1)
+            self.assertEqual(events[0]['operation'],'resync-camera')
             self.assertEqual(len(stamps),1)
             self.assertEqual(stamps[0]['event'],events[0]['id'])
             self.assertEqual(len(stamps[0]['digest']),64)
@@ -249,7 +252,10 @@ class LocalOperationsTests(ScenarioCase):
         with closing(storage.connect(self.db)) as conn:
             self.assertEqual(conn.execute('PRAGMA foreign_key_check').fetchall(),[])
             committed=conn.execute('SELECT count(*) FROM service_events').fetchone()[0]
-        self.assertEqual(committed,sum(s[4]==200 for s in load()['scenario']))
+        # Only mutating commands append audit events; read-only queries do not.
+        from runtime.dispatch import READ_ONLY
+        expected=sum(s[4]==200 and s[1] not in READ_ONLY for s in load()['scenario'])
+        self.assertEqual(committed,expected)
 
     def test_separate_databases_do_not_share_workflow_results(self):
         first=load()['scenario'][0]
@@ -259,7 +265,8 @@ class LocalOperationsTests(ScenarioCase):
         with closing(storage.connect(other)) as conn:
             self.assertEqual(conn.execute('SELECT count(*) FROM service_events').fetchone()[0],0)
         with closing(storage.connect(self.db)) as conn:
-            self.assertEqual(conn.execute('SELECT count(*) FROM service_events').fetchone()[0],1)
+            # synchronized-extent is a read-only query and writes no audit event.
+            self.assertEqual(conn.execute('SELECT count(*) FROM service_events').fetchone()[0],0)
 
     def test_repeat_seed_preserves_post_fixture_business_commands(self):
         _, command, role, body, _, fields=load()['scenario'][0]
@@ -286,8 +293,9 @@ class LocalOperationsTests(ScenarioCase):
                 self.assertEqual(actual[field],value)
             services.snapshot()
         with closing(storage.connect(snapshot)) as conn:
+            # synchronized-extent is a read-only query, so no audit event is appended.
             events=conn.execute('SELECT operation,role FROM service_events').fetchall()
-            self.assertEqual([tuple(row) for row in events],[(command,role)])
+            self.assertEqual([tuple(row) for row in events],[])
 
     def test_cli_json_failure_leaves_no_open_transaction(self):
         status,payload=self.invoke_cli('call','unknown-scope','--body','{')

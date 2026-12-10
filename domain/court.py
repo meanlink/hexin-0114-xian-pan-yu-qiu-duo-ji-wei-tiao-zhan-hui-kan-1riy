@@ -1,4 +1,5 @@
 """赛场回看协议。"""
+from domain import tolerance
 from domain.inputs import fail, integer, one, rows, text
 
 
@@ -138,6 +139,7 @@ def retune_replay(conn,body,role):
     if gap>row['frame_ms']:
         fail('Tolerance cannot cover an entire frame',code='frame_too_coarse')
     conn.execute('UPDATE courts SET max_gap=?,revision=revision+1 WHERE court=?',(gap,row['court']))
+    tolerance.rebuild_rollup(conn)
     return court_record(conn,body,role)
 
 

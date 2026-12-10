@@ -1,4 +1,5 @@
 """多机位时钟基线。"""
+from domain import tolerance
 from domain.inputs import fail, integer, one, rows, text
 
 
@@ -16,6 +17,7 @@ def install_camera(conn, body, role):
         'INSERT INTO replay_cameras (camera, court, side, baseline, variance) VALUES (?, ?, ?, ?, ?)',
         (camera, court, side, baseline, variance,),
     ).lastrowid
+    tolerance.rebuild_rollup(conn, camera)
 
     recorded = one(
         conn,
@@ -118,6 +120,7 @@ def resync_camera(conn,body,role):
     if camera['epoch']!=epoch:
         fail('Calibration log moved to a newer epoch',code='stale_epoch')
     conn.execute('UPDATE replay_cameras SET baseline=?,variance=?,epoch=epoch+1 WHERE camera=?',(corrected,error,camera['camera']))
+    tolerance.rebuild_rollup(conn, camera['camera'])
     return camera_record(conn,body,role)
 
 

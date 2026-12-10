@@ -1,5 +1,5 @@
 """业务命令和角色边界。"""
-from domain import court, camera, take, play, challenge
+from domain import court, camera, take, play, challenge, tolerance
 
 OPERATIONS = {
     'open-court': (court.open_court, ('admin',)),
@@ -28,6 +28,9 @@ OPERATIONS = {
     'sharpest-tiles': (take.sharpest_tiles, ('operator', 'admin')),
     'discard-take': (take.discard_take, ('admin',)),
     'synchronized-extent': (take.synchronized_extent, ('viewer', 'operator', 'admin')),
+    'tolerance-check': (tolerance.tolerance_check, ('viewer', 'operator', 'admin')),
+    'trial-resync': (tolerance.trial_resync, ('operator', 'admin')),
+    'trial-record': (tolerance.trial_record, ('viewer', 'operator', 'admin')),
     'enter-play': (play.enter_play, ('operator', 'admin')),
     'play-record': (play.play_record, ('viewer', 'operator', 'admin')),
     'court-plays': (play.court_plays, ('viewer', 'operator', 'admin')),
@@ -48,7 +51,10 @@ OPERATIONS = {
 }
 
 # Business decisions must be recomputed against current revisions and controls.
-NO_REPLAY = frozenset(OPERATIONS)
+# trial-resync deliberately stores a request-key reply so the same trial can be
+# retried and re-read even after later withdrawals change the live cameras.
+REPLAYABLE = frozenset({'trial-resync'})
+NO_REPLAY = frozenset(OPERATIONS) - REPLAYABLE
 
 
 def worker_once(conn):

@@ -18,8 +18,8 @@ HTTP 先 `POST /session` 取得短期令牌，然后将 JSON 发送给 `POST /co
 
 ## 业务操作
 
-- 三角色均可用 `court-record`、`league-courts`、`fast-courts`、`camera-record`、`court-angles`、`timing-quality`、`take-record`、`angle-tiles`、`takes-under-duration`、`deferred-tiles`、`synchronized-extent`、`play-record`、`court-plays`、`estimate-window`、`find-replay`、`challenge-record`、`challenge-reasons`、`pending-challenges`、`released-challenges`。
-- 操作员和管理员可用 `flexible-courts`、`court-camera-budget`、`unsteady-angles`、`baseline-near`、`resync-camera`、`recalibration-audit`、`register-take`、`sharpest-tiles`、`enter-play`、`umpire-log`、`file-challenge`、`manual-reviews`、`revision-decisions`。
+- 三角色均可用 `court-record`、`league-courts`、`fast-courts`、`camera-record`、`court-angles`、`timing-quality`、`take-record`、`angle-tiles`、`takes-under-duration`、`deferred-tiles`、`synchronized-extent`、`play-record`、`court-plays`、`estimate-window`、`find-replay`、`challenge-record`、`challenge-reasons`、`pending-challenges`、`released-challenges`、`tolerance-check`、`trial-record`。
+- 操作员和管理员可用 `flexible-courts`、`court-camera-budget`、`unsteady-angles`、`baseline-near`、`resync-camera`、`recalibration-audit`、`register-take`、`sharpest-tiles`、`enter-play`、`umpire-log`、`file-challenge`、`manual-reviews`、`revision-decisions`、`trial-resync`。
 - 管理员专用 `open-court`、`paused-courts`、`pause-replay`、`retune-replay`、`install-camera`、`stale-take-counts`、`discard-take`、`locked-plays`、`lock-play`、`confirm-angle`、`review-angles`。
 
 [值班交接](docs/shift.md)列出工作流、业务规则和故障分支。实例数据放在 `fixtures/day.json`，业务处理位于 `domain/`，`runtime/` 提供本地 HTTP、授权、审计与 SQLite WAL，`tests/` 包含回归测试。

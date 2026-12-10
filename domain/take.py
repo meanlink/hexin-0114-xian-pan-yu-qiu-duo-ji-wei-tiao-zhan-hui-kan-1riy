@@ -1,4 +1,5 @@
 """录像片段对齐。"""
+from domain import tolerance
 from domain.inputs import fail, integer, one, rows, text
 
 
@@ -18,6 +19,7 @@ def register_take(conn, body, role):
         (take, camera, at_ms, length_ms, reported_shift, quality,),
     ).lastrowid
     conn.execute('UPDATE takes SET synced_epoch=? WHERE take=?',(field['epoch'],take))
+    tolerance.rebuild_rollup(conn, camera)
     recorded = one(
         conn,
         'SELECT take, camera, at_ms, length_ms, reported_shift, quality FROM takes WHERE rowid=?',
@@ -126,6 +128,7 @@ def discard_take(conn, body, role):
         'UPDATE takes SET state=?, revision=revision+1 WHERE take=?',
         ('discarded', take),
     )
+    tolerance.rebuild_rollup(conn, previous['camera'])
 
     return dict(one(
         conn,
